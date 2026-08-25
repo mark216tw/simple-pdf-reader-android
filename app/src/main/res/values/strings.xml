@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">簡單PDF閱讀器</string>
+    <string name="home_tagline">只讀取，不打擾</string>
+    <string name="home_title">你的 PDF，輕鬆閱讀</string>
+    <string name="home_description">離線開啟文件，沒有編輯工具，也不掃描手機。</string>
+    <string name="open_pdf">開啟 PDF</string>
+    <string name="recent_documents">最近閱讀</string>
+    <string name="recent_empty_title">還沒有閱讀紀錄</string>
+    <string name="recent_empty_description">開啟第一份 PDF 後，會顯示在這裡。</string>
+    <string name="page_number">第 %1$d 頁</string>
+    <string name="pages_count">%1$d 頁</string>
+    <string name="remove_recent_named">移除「%1$s」的最近紀錄</string>
+    <string name="settings">外觀設定</string>
+    <string name="back">返回</string>
+    <string name="appearance_preview">即時預覽</string>
+    <string name="preview_title">簡單，專心閱讀</string>
+    <string name="preview_body">選擇後會立即套用到所有畫面。</string>
+    <string name="dark_mode">顯示模式</string>
+    <string name="theme_color">主題色彩</string>
+    <string name="mode_system">跟隨系統</string>
+    <string name="mode_light">淺色</string>
+    <string name="mode_dark">深色</string>
+    <string name="theme_coral">珊瑚紅</string>
+    <string name="theme_orange">活力橘</string>
+    <string name="theme_sunflower">向日黃</string>
+    <string name="theme_mint">薄荷綠</string>
+    <string name="theme_sky">天空藍</string>
+    <string name="theme_grape">葡萄紫</string>
+    <string name="option_selected">已選取</string>
+    <string name="loading_pdf">正在準備 PDF…</string>
+    <string name="pdf_load_error_title">無法開啟這份 PDF</string>
+    <string name="pdf_error_permission">檔案權限已失效，請回到首頁重新選擇。</string>
+    <string name="pdf_error_password">這份 PDF 受到密碼保護，目前無法開啟。</string>
+    <string name="pdf_error_invalid">檔案可能已損毀，或不是有效的 PDF。</string>
+    <string name="pdf_error_empty">這份 PDF 沒有可顯示的頁面。</string>
+    <string name="return_home">回到首頁</string>
+    <string name="zoom_in">放大</string>
+    <string name="zoom_out">縮小</string>
+    <string name="fit_width">符合寬度</string>
+    <string name="current_page_of_total">%1$d / %2$d</string>
+    <string name="document_page">PDF 第 %1$d 頁</string>
+    <string name="page_render_error">此頁無法顯示</string>
+    <string name="fast_scroll">快速捲動 PDF 頁面</string>
+</resources>
