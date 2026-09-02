@@ -30,6 +30,12 @@ android {
                 "proguard-rules.pro",
             )
         }
+        create("prerelease") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            versionNameSuffix = "-debug.1"
+            matchingFallbacks += listOf("release")
+        }
     }
 
     compileOptions {

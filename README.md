@@ -56,19 +56,21 @@
 Windows PowerShell：
 
 ```powershell
-.\gradlew.bat assembleDebug
+.\gradlew.bat assemblePrerelease
 ```
 
-Debug APK 產生於：
+可安裝的壓縮測試 APK 產生於：
 
 ```text
-app/build/outputs/apk/debug/app-debug.apk
+app/build/outputs/apk/prerelease/app-prerelease.apk
 ```
+
+`prerelease` 使用 Release 的 R8/ProGuard 壓縮設定與 Android Debug 金鑰簽署，只適合測試及 GitHub Pre-release，不可用於正式上架。
 
 ## 測試與檢查
 
 ```powershell
-.\gradlew.bat testDebugUnitTest lintDebug assembleDebug assembleRelease
+.\gradlew.bat testDebugUnitTest lintDebug assembleDebug assemblePrerelease assembleRelease
 ```
 
 專案測試涵蓋主題設定轉換與 PDF 渲染尺寸／記憶體預算。Release 建置目前沒有正式簽署設定，不應直接上架。

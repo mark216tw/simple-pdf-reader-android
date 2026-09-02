@@ -37,9 +37,9 @@
     <string name="display_mode_cycle_standard">目前為標準模式，點擊切換為沉浸模式</string>
     <string name="display_mode_cycle_immersive">目前為沉浸模式，點擊切換為專注模式</string>
     <string name="display_mode_cycle_focus">目前為專注模式，點擊切換為標準模式</string>
-    <string name="display_mode_standard_message">標準模式：顯示系統列與工具列</string>
-    <string name="display_mode_immersive_message">沉浸模式：已隱藏系統列</string>
-    <string name="display_mode_focus_message">專注模式：已隱藏系統列與工具列</string>
+    <string name="display_mode_standard_message">標準模式</string>
+    <string name="display_mode_immersive_message">沉浸模式</string>
+    <string name="display_mode_focus_message">專注模式</string>
     <string name="orientation_cycle_system">目前跟隨系統，點擊切換為直向</string>
     <string name="orientation_cycle_portrait">目前為直向，點擊切換為橫向</string>
     <string name="orientation_cycle_landscape">目前為橫向，點擊切換為跟隨系統</string>
