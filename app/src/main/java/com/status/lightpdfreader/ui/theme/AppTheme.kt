@@ -8,43 +8,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 
-enum class AppThemeColor(
-    val key: String,
-    val lightPrimary: Color,
-    val lightContainer: Color,
-    val lightOnContainer: Color,
-    val darkPrimary: Color,
-    val darkContainer: Color,
-    val darkOnContainer: Color,
-) {
-    CORAL(
-        "coral", Color(0xFFC63C50), Color(0xFFFFDADD), Color(0xFF3F0712),
-        Color(0xFFFFB2BC), Color(0xFF8D2636), Color(0xFFFFDADD),
-    ),
-    ORANGE(
-        "orange", Color(0xFFB94A00), Color(0xFFFFDCC8), Color(0xFF3A1100),
-        Color(0xFFFFB68A), Color(0xFF833600), Color(0xFFFFDCC8),
-    ),
-    SUNFLOWER(
-        "sunflower", Color(0xFFF5C518), Color(0xFFFFEFB0), Color(0xFF2B2400),
-        Color(0xFFE9C349), Color(0xFF5A4700), Color(0xFFFFEFB0),
-    ),
-    MINT(
-        "mint", Color(0xFF087A55), Color(0xFFBCF1D7), Color(0xFF002116),
-        Color(0xFF6FD7AD), Color(0xFF00513A), Color(0xFFBCF1D7),
-    ),
-    SKY(
-        "sky", Color(0xFF006A9E), Color(0xFFCBE6FF), Color(0xFF001E2F),
-        Color(0xFF8DCDFF), Color(0xFF004C73), Color(0xFFCBE6FF),
-    ),
-    GRAPE(
-        "grape", Color(0xFF6F3CC3), Color(0xFFEBDDFF), Color(0xFF26005C),
-        Color(0xFFD2BBFF), Color(0xFF51259D), Color(0xFFEBDDFF),
-    );
+const val DEFAULT_THEME_HUE = 201f
 
-    companion object {
-        fun fromKey(key: String?): AppThemeColor = entries.firstOrNull { it.key == key } ?: SKY
-    }
+fun normalizeThemeHue(hue: Float?): Float {
+    if (hue == null || !hue.isFinite()) return DEFAULT_THEME_HUE
+    return ((hue % 360f) + 360f) % 360f
+}
+
+fun legacyThemeHue(key: String?): Float = when (key) {
+    "coral" -> 351f
+    "orange" -> 24f
+    "sunflower" -> 47f
+    "mint" -> 158f
+    "grape" -> 265f
+    else -> DEFAULT_THEME_HUE
 }
 
 enum class DarkMode(val key: String) {
@@ -58,7 +35,7 @@ enum class DarkMode(val key: String) {
 }
 
 data class UserAppearance(
-    val themeColor: AppThemeColor = AppThemeColor.SKY,
+    val themeHue: Float = DEFAULT_THEME_HUE,
     val darkMode: DarkMode = DarkMode.SYSTEM,
 )
 
@@ -72,17 +49,21 @@ fun LightPdfReaderTheme(
         DarkMode.LIGHT -> false
         DarkMode.DARK -> true
     }
-    val palette = appearance.themeColor
+    val hue = normalizeThemeHue(appearance.themeHue)
+    val lightPrimary = Color.hsv(hue, saturation = 0.78f, value = 0.62f)
+    val lightContainer = Color.hsv(hue, saturation = 0.22f, value = 0.96f)
+    val darkPrimary = Color.hsv(hue, saturation = 0.48f, value = 0.94f)
+    val darkContainer = Color.hsv(hue, saturation = 0.68f, value = 0.34f)
     val colorScheme = if (isDark) {
         darkColorScheme(
-            primary = palette.darkPrimary,
-            onPrimary = contentColorFor(palette.darkPrimary),
-            primaryContainer = palette.darkContainer,
-            onPrimaryContainer = palette.darkOnContainer,
-            secondary = palette.darkPrimary,
-            onSecondary = contentColorFor(palette.darkPrimary),
-            secondaryContainer = palette.darkContainer,
-            onSecondaryContainer = palette.darkOnContainer,
+            primary = darkPrimary,
+            onPrimary = contentColorFor(darkPrimary),
+            primaryContainer = darkContainer,
+            onPrimaryContainer = contentColorFor(darkContainer),
+            secondary = darkPrimary,
+            onSecondary = contentColorFor(darkPrimary),
+            secondaryContainer = darkContainer,
+            onSecondaryContainer = contentColorFor(darkContainer),
             background = Color(0xFF111416),
             onBackground = Color(0xFFE2E2E5),
             surface = Color(0xFF111416),
@@ -93,14 +74,14 @@ fun LightPdfReaderTheme(
         )
     } else {
         lightColorScheme(
-            primary = palette.lightPrimary,
-            onPrimary = contentColorFor(palette.lightPrimary),
-            primaryContainer = palette.lightContainer,
-            onPrimaryContainer = palette.lightOnContainer,
-            secondary = palette.lightPrimary,
-            onSecondary = contentColorFor(palette.lightPrimary),
-            secondaryContainer = palette.lightContainer,
-            onSecondaryContainer = palette.lightOnContainer,
+            primary = lightPrimary,
+            onPrimary = contentColorFor(lightPrimary),
+            primaryContainer = lightContainer,
+            onPrimaryContainer = contentColorFor(lightContainer),
+            secondary = lightPrimary,
+            onSecondary = contentColorFor(lightPrimary),
+            secondaryContainer = lightContainer,
+            onSecondaryContainer = contentColorFor(lightContainer),
             background = Color(0xFFFFFBFF),
             onBackground = Color(0xFF1B1B1F),
             surface = Color(0xFFFFFBFF),

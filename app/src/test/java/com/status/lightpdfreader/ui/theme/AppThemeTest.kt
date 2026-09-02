@@ -1,21 +1,24 @@
 package com.status.lightpdfreader.ui.theme
 
 import androidx.compose.ui.graphics.Color
+import com.status.lightpdfreader.data.ReaderOrientation
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class AppThemeTest {
     @Test
-    fun themeColorKeysRoundTrip() {
-        AppThemeColor.entries.forEach { color ->
-            assertEquals(color, AppThemeColor.fromKey(color.key))
-        }
+    fun themeHueIsNormalized() {
+        assertEquals(0f, normalizeThemeHue(360f))
+        assertEquals(350f, normalizeThemeHue(-10f))
+        assertEquals(DEFAULT_THEME_HUE, normalizeThemeHue(Float.NaN))
     }
 
     @Test
-    fun unknownThemeColorFallsBackToSky() {
-        assertEquals(AppThemeColor.SKY, AppThemeColor.fromKey("unknown"))
-        assertEquals(AppThemeColor.SKY, AppThemeColor.fromKey(null))
+    fun legacyThemeColorsMigrateToHue() {
+        assertEquals(351f, legacyThemeHue("coral"))
+        assertEquals(158f, legacyThemeHue("mint"))
+        assertEquals(DEFAULT_THEME_HUE, legacyThemeHue("unknown"))
+        assertEquals(DEFAULT_THEME_HUE, legacyThemeHue(null))
     }
 
     @Test
@@ -27,12 +30,20 @@ class AppThemeTest {
     }
 
     @Test
+    fun readerOrientationKeysRoundTripAndDefaultToSystem() {
+        ReaderOrientation.entries.forEach { mode ->
+            assertEquals(mode, ReaderOrientation.fromKey(mode.key))
+        }
+        assertEquals(ReaderOrientation.SYSTEM, ReaderOrientation.fromKey("unknown"))
+    }
+
+    @Test
     fun brightThemeUsesDarkSelectionText() {
-        assertEquals(Color(0xFF17120A), contentColorFor(AppThemeColor.SUNFLOWER.lightPrimary))
+        assertEquals(Color(0xFF17120A), contentColorFor(Color(0xFFF5C518)))
     }
 
     @Test
     fun darkThemeUsesWhiteSelectionText() {
-        assertEquals(Color.White, contentColorFor(AppThemeColor.SKY.lightPrimary))
+        assertEquals(Color.White, contentColorFor(Color(0xFF006A9E)))
     }
 }

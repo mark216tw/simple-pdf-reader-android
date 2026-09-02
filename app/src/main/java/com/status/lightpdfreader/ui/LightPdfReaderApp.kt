@@ -26,6 +26,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.view.WindowCompat
 import com.status.lightpdfreader.data.ReaderPreferences
 import com.status.lightpdfreader.data.ReaderPreferencesState
+import com.status.lightpdfreader.data.ReaderOrientation
 import com.status.lightpdfreader.data.RecentDocument
 import com.status.lightpdfreader.ui.screens.HomeScreen
 import com.status.lightpdfreader.ui.screens.PdfReaderScreen
@@ -41,6 +42,9 @@ fun LightPdfReaderApp(
     incomingDocument: Uri?,
     onIncomingDocumentConsumed: () -> Unit,
     window: Window,
+    onFullscreenChanged: (Boolean) -> Unit,
+    onOrientationChanged: (ReaderOrientation) -> Unit,
+    onSharePdf: (Uri, String) -> Unit,
 ) {
     val state by produceState<ReaderPreferencesState?>(initialValue = null, preferences) {
         preferences.state.collect { value = it }
@@ -59,6 +63,7 @@ fun LightPdfReaderApp(
     val scope = rememberCoroutineScope()
     var route by rememberSaveable { mutableStateOf(ROUTE_HOME) }
     var readerUri by rememberSaveable { mutableStateOf<String?>(null) }
+    var themeHuePreview by rememberSaveable { mutableStateOf<Float?>(null) }
 
     val openDocument = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -82,18 +87,31 @@ fun LightPdfReaderApp(
     }
 
     BackHandler(enabled = route == ROUTE_SETTINGS) {
+        themeHuePreview = null
         route = ROUTE_HOME
         readerUri = null
     }
 
-    LightPdfReaderTheme(appearance = loadedState.appearance) { isDark ->
+    val appearance = if (route == ROUTE_SETTINGS && themeHuePreview != null) {
+        loadedState.appearance.copy(themeHue = checkNotNull(themeHuePreview))
+    } else {
+        loadedState.appearance
+    }
+
+    LightPdfReaderTheme(appearance = appearance) { isDark ->
         SystemBarsEffect(window = window, isDark = isDark)
 
         when (route) {
             ROUTE_SETTINGS -> SettingsScreen(
-                appearance = loadedState.appearance,
-                onBack = { route = ROUTE_HOME },
-                onThemeColorSelected = { color -> scope.launch { preferences.setThemeColor(color) } },
+                appearance = appearance,
+                onBack = {
+                    themeHuePreview = null
+                    route = ROUTE_HOME
+                },
+                onThemeHueChanged = { themeHuePreview = it },
+                onThemeHueChangeFinished = {
+                    themeHuePreview?.let { hue -> scope.launch { preferences.setThemeHue(hue) } }
+                },
                 onDarkModeSelected = { mode -> scope.launch { preferences.setDarkMode(mode) } },
             )
 
@@ -129,6 +147,13 @@ fun LightPdfReaderApp(
                         onPageChanged = { page ->
                             scope.launch { preferences.updateReadingPosition(uri.toString(), page) }
                         },
+                        orientationMode = loadedState.orientationMode,
+                        onOrientationSelected = { mode ->
+                            scope.launch { preferences.setOrientationMode(mode) }
+                        },
+                        onOrientationChanged = onOrientationChanged,
+                        onFullscreenChanged = onFullscreenChanged,
+                        onShare = { displayName -> onSharePdf(uri, displayName) },
                     )
                 }
             }
@@ -143,7 +168,10 @@ fun LightPdfReaderApp(
                 onRemoveRecent = { document ->
                     scope.launch { preferences.removeRecent(document.uri) }
                 },
-                onOpenSettings = { route = ROUTE_SETTINGS },
+                onOpenSettings = {
+                    themeHuePreview = null
+                    route = ROUTE_SETTINGS
+                },
             )
         }
     }

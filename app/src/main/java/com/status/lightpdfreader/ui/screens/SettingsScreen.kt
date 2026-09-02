@@ -2,7 +2,10 @@ package com.status.lightpdfreader.ui.screens
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -13,7 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -29,28 +32,38 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.status.lightpdfreader.R
-import com.status.lightpdfreader.ui.theme.AppThemeColor
 import com.status.lightpdfreader.ui.theme.DarkMode
 import com.status.lightpdfreader.ui.theme.UserAppearance
-import com.status.lightpdfreader.ui.theme.contentColorFor
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     appearance: UserAppearance,
     onBack: () -> Unit,
-    onThemeColorSelected: (AppThemeColor) -> Unit,
+    onThemeHueChanged: (Float) -> Unit,
+    onThemeHueChangeFinished: () -> Unit,
     onDarkModeSelected: (DarkMode) -> Unit,
 ) {
     Scaffold(
@@ -91,23 +104,11 @@ fun SettingsScreen(
             }
             item { SectionTitle(R.string.theme_color) }
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    AppThemeColor.entries.chunked(2).forEach { rowColors ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            rowColors.forEach { color ->
-                                ThemeColorOption(
-                                    color = color,
-                                    selected = appearance.themeColor == color,
-                                    onClick = { onThemeColorSelected(color) },
-                                    modifier = Modifier.weight(1f),
-                                )
-                            }
-                        }
-                    }
-                }
+                ThemeHueSlider(
+                    hue = appearance.themeHue,
+                    onHueChanged = onThemeHueChanged,
+                    onHueChangeFinished = onThemeHueChangeFinished,
+                )
             }
         }
     }
@@ -193,65 +194,80 @@ private fun ModeOption(mode: DarkMode, selected: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun ThemeColorOption(
-    color: AppThemeColor,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
+private fun ThemeHueSlider(
+    hue: Float,
+    onHueChanged: (Float) -> Unit,
+    onHueChangeFinished: () -> Unit,
 ) {
-    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val optionColor = if (isDark) color.darkPrimary else color.lightPrimary
-    val foreground = contentColorFor(optionColor)
+    var sliderHue by remember { mutableFloatStateOf(hue) }
+    val selectedColor = Color.hsv(sliderHue, saturation = 0.78f, value = 0.72f)
+    val rainbow = remember {
+        Brush.horizontalGradient(
+            (0..6).map { step -> Color.hsv(step * 60f, saturation = 0.82f, value = 0.92f) },
+        )
+    }
+
     Card(
-        onClick = onClick,
-        modifier = modifier,
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = if (selected) optionColor else MaterialTheme.colorScheme.surfaceVariant,
-            contentColor = if (selected) foreground else MaterialTheme.colorScheme.onSurfaceVariant,
-        ),
-        border = if (selected) null else BorderStroke(1.dp, optionColor.copy(alpha = 0.7f)),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Card(
+                Box(
                     modifier = Modifier
-                        .width(42.dp)
-                        .height(26.dp),
-                    shape = RoundedCornerShape(13.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = if (selected) foreground.copy(alpha = 0.2f) else optionColor,
-                    ),
-                ) {
-                    Spacer(Modifier.fillMaxSize())
-                }
-                if (selected) {
-                    Icon(Icons.Rounded.Check, contentDescription = stringResource(R.string.option_selected))
-                }
+                        .size(28.dp)
+                        .background(selectedColor, RoundedCornerShape(14.dp)),
+                )
+                Text(
+                    text = stringResource(R.string.theme_hue_value, sliderHue.roundToInt()),
+                    modifier = Modifier.padding(start = 12.dp),
+                    fontWeight = FontWeight.SemiBold,
+                )
             }
-            Text(
-                text = stringResource(color.labelRes()),
-                fontWeight = if (selected) FontWeight.Black else FontWeight.SemiBold,
-            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Canvas(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(16.dp)
+                        .padding(horizontal = 10.dp),
+                ) {
+                    val trackHeight = 8.dp.toPx()
+                    drawRoundRect(
+                        brush = rainbow,
+                        topLeft = Offset(0f, (size.height - trackHeight) / 2f),
+                        size = Size(size.width, trackHeight),
+                        cornerRadius = CornerRadius(trackHeight / 2f),
+                    )
+                }
+                Slider(
+                    value = sliderHue,
+                    onValueChange = { value ->
+                        sliderHue = value
+                        onHueChanged(value)
+                    },
+                    onValueChangeFinished = onHueChangeFinished,
+                    valueRange = 0f..360f,
+                    colors = SliderDefaults.colors(
+                        thumbColor = selectedColor,
+                        activeTrackColor = Color.Transparent,
+                        inactiveTrackColor = Color.Transparent,
+                    ),
+                )
+            }
         }
     }
-}
-
-@StringRes
-private fun AppThemeColor.labelRes(): Int = when (this) {
-    AppThemeColor.CORAL -> R.string.theme_coral
-    AppThemeColor.ORANGE -> R.string.theme_orange
-    AppThemeColor.SUNFLOWER -> R.string.theme_sunflower
-    AppThemeColor.MINT -> R.string.theme_mint
-    AppThemeColor.SKY -> R.string.theme_sky
-    AppThemeColor.GRAPE -> R.string.theme_grape
 }

@@ -36,17 +36,22 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CenterFocusWeak
-import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.material.icons.rounded.Fullscreen
+import androidx.compose.material.icons.rounded.FullscreenExit
+import androidx.compose.material.icons.rounded.ScreenRotation
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -72,6 +77,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -79,6 +85,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.status.lightpdfreader.R
+import com.status.lightpdfreader.data.ReaderOrientation
 import com.status.lightpdfreader.pdf.PdfAccessException
 import com.status.lightpdfreader.pdf.PdfEmptyException
 import com.status.lightpdfreader.pdf.PdfInvalidException
@@ -116,12 +123,36 @@ fun PdfReaderScreen(
     onBack: () -> Unit,
     onDocumentOpened: (displayName: String, pageCount: Int) -> Unit,
     onPageChanged: (page: Int) -> Unit,
+    orientationMode: ReaderOrientation,
+    onOrientationSelected: (ReaderOrientation) -> Unit,
+    onOrientationChanged: (ReaderOrientation) -> Unit,
+    onFullscreenChanged: (Boolean) -> Unit,
+    onShare: (displayName: String) -> Unit,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     var loadState by remember(uri) { mutableStateOf<PdfLoadState>(PdfLoadState.Loading) }
     var visiblePage by rememberSaveable(uri.toString()) { mutableIntStateOf(initialPage) }
     var zoom by rememberSaveable(uri.toString()) { mutableFloatStateOf(1f) }
+    var displayMode by rememberSaveable(uri.toString()) { mutableStateOf(ReaderDisplayMode.STANDARD) }
+    var pendingOrientationMessage by rememberSaveable { mutableStateOf<Int?>(null) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val screenScope = rememberCoroutineScope()
 
+    LaunchedEffect(orientationMode) {
+        onOrientationChanged(orientationMode)
+    }
+    LaunchedEffect(displayMode) {
+        onFullscreenChanged(displayMode != ReaderDisplayMode.STANDARD)
+    }
+    LaunchedEffect(pendingOrientationMessage) {
+        val message = pendingOrientationMessage ?: return@LaunchedEffect
+        // Wait for a possible orientation recreation so the message remains visible afterwards.
+        delay(ORIENTATION_MESSAGE_DELAY_MS)
+        snackbarHostState.currentSnackbarData?.dismiss()
+        snackbarHostState.showSnackbar(resources.getString(message))
+        pendingOrientationMessage = null
+    }
     LaunchedEffect(uri) {
         loadState = try {
             PdfLoadState.Ready(ReadOnlyPdfDocument.open(context.contentResolver, uri))
@@ -168,14 +199,26 @@ fun PdfReaderScreen(
 
     val exitReader = {
         onPageChanged(visiblePage)
+        onFullscreenChanged(false)
+        onOrientationChanged(ReaderOrientation.SYSTEM)
         onBack()
+    }
+    val cycleDisplayMode = {
+        val nextMode = displayMode.next()
+        displayMode = nextMode
+        screenScope.launch {
+            snackbarHostState.currentSnackbarData?.dismiss()
+            snackbarHostState.showSnackbar(resources.getString(nextMode.messageRes()))
+        }
+        Unit
     }
     BackHandler(onBack = exitReader)
 
     Scaffold(
         contentWindowInsets = WindowInsets.safeDrawing,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            TopAppBar(
+            if (displayMode != ReaderDisplayMode.FOCUS) TopAppBar(
                 title = {
                     Column {
                         Text(
@@ -205,20 +248,35 @@ fun PdfReaderScreen(
                 },
                 actions = {
                     if (readyDocument != null) {
-                        IconButton(
-                            onClick = { zoom = (zoom - ZOOM_STEP).coerceAtLeast(MIN_ZOOM) },
-                            enabled = zoom > MIN_ZOOM,
-                        ) {
-                            Icon(Icons.Rounded.Remove, contentDescription = stringResource(R.string.zoom_out))
-                        }
                         IconButton(onClick = { zoom = MIN_ZOOM }, enabled = zoom != MIN_ZOOM) {
                             Icon(Icons.Rounded.CenterFocusWeak, contentDescription = stringResource(R.string.fit_width))
                         }
+                        IconButton(onClick = { onShare(readyDocument.displayName) }) {
+                            Icon(Icons.Rounded.Share, contentDescription = stringResource(R.string.share_pdf))
+                        }
                         IconButton(
-                            onClick = { zoom = (zoom + ZOOM_STEP).coerceAtMost(MAX_ZOOM) },
-                            enabled = zoom < MAX_ZOOM,
+                            onClick = cycleDisplayMode,
                         ) {
-                            Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.zoom_in))
+                            Icon(
+                                imageVector = if (displayMode == ReaderDisplayMode.STANDARD) {
+                                    Icons.Rounded.Fullscreen
+                                } else {
+                                    Icons.Rounded.FullscreenExit
+                                },
+                                contentDescription = stringResource(displayMode.cycleDescriptionRes()),
+                            )
+                        }
+                        IconButton(
+                            onClick = {
+                                val nextOrientation = orientationMode.next()
+                                pendingOrientationMessage = nextOrientation.messageRes()
+                                onOrientationSelected(nextOrientation)
+                            },
+                        ) {
+                            Icon(
+                                Icons.Rounded.ScreenRotation,
+                                contentDescription = stringResource(orientationMode.cycleDescriptionRes()),
+                            )
                         }
                     }
                 },
@@ -247,6 +305,19 @@ fun PdfReaderScreen(
                         visiblePage = it
                     },
                 )
+            }
+            if (displayMode == ReaderDisplayMode.FOCUS) {
+                FilledTonalIconButton(
+                    onClick = cycleDisplayMode,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(12.dp),
+                ) {
+                    Icon(
+                        Icons.Rounded.FullscreenExit,
+                        contentDescription = stringResource(displayMode.cycleDescriptionRes()),
+                    )
+                }
             }
         }
     }
@@ -559,6 +630,52 @@ private fun PdfPage(
 
 private const val MIN_ZOOM = 1f
 private const val MAX_ZOOM = 8f
-private const val ZOOM_STEP = 0.5f
 private const val DEFAULT_PAGE_ASPECT_RATIO = 0.707f
 private const val PAGE_SAVE_DELAY_MS = 400L
+private const val ORIENTATION_MESSAGE_DELAY_MS = 350L
+
+private fun ReaderOrientation.next(): ReaderOrientation = when (this) {
+    ReaderOrientation.SYSTEM -> ReaderOrientation.PORTRAIT
+    ReaderOrientation.PORTRAIT -> ReaderOrientation.LANDSCAPE
+    ReaderOrientation.LANDSCAPE -> ReaderOrientation.SYSTEM
+}
+
+@StringRes
+private fun ReaderOrientation.messageRes(): Int = when (this) {
+    ReaderOrientation.SYSTEM -> R.string.orientation_message_system
+    ReaderOrientation.PORTRAIT -> R.string.orientation_message_portrait
+    ReaderOrientation.LANDSCAPE -> R.string.orientation_message_landscape
+}
+
+private enum class ReaderDisplayMode {
+    STANDARD,
+    IMMERSIVE,
+    FOCUS;
+
+    fun next(): ReaderDisplayMode = when (this) {
+        STANDARD -> IMMERSIVE
+        IMMERSIVE -> FOCUS
+        FOCUS -> STANDARD
+    }
+}
+
+@StringRes
+private fun ReaderDisplayMode.messageRes(): Int = when (this) {
+    ReaderDisplayMode.STANDARD -> R.string.display_mode_standard_message
+    ReaderDisplayMode.IMMERSIVE -> R.string.display_mode_immersive_message
+    ReaderDisplayMode.FOCUS -> R.string.display_mode_focus_message
+}
+
+@StringRes
+private fun ReaderDisplayMode.cycleDescriptionRes(): Int = when (this) {
+    ReaderDisplayMode.STANDARD -> R.string.display_mode_cycle_standard
+    ReaderDisplayMode.IMMERSIVE -> R.string.display_mode_cycle_immersive
+    ReaderDisplayMode.FOCUS -> R.string.display_mode_cycle_focus
+}
+
+@StringRes
+private fun ReaderOrientation.cycleDescriptionRes(): Int = when (this) {
+    ReaderOrientation.SYSTEM -> R.string.orientation_cycle_system
+    ReaderOrientation.PORTRAIT -> R.string.orientation_cycle_portrait
+    ReaderOrientation.LANDSCAPE -> R.string.orientation_cycle_landscape
+}

@@ -13,18 +13,11 @@
             android:fillColor="#000000"
             android:fillType="evenOdd"
             android:pathData="M32,20 L68,20 L86,38 L86,76 C86,82 82,86 76,86 L32,86 C26,86 22,82 22,76 L22,30 C22,24 26,20 32,20 Z M32,26 C30,26 28,28 28,31 L28,75 C28,78 30,80 33,80 L75,80 C78,80 80,78 80,75 L80,40.5 L65.5,26 Z" />
-        <path
-            android:fillColor="@android:color/transparent"
-            android:strokeColor="#000000"
-            android:strokeWidth="4.8"
-            android:strokeLineCap="square"
-            android:strokeLineJoin="round"
-            android:pathData="M30,59 L30,37 L38,37 C47,37 47,49 38,49 L30,49 M49,59 L49,37 L55,37 C67,37 67,59 55,59 Z M69,59 L69,37 L78,37 M69,48 L76,48" />
-        <path
-            android:fillColor="@android:color/transparent"
-            android:strokeColor="#000000"
-            android:strokeWidth="4"
-            android:strokeLineCap="round"
-            android:pathData="M72,62 C67.6,62 64,65.6 64,70 C64,74.4 67.6,78 72,78 C76.4,78 80,74.4 80,70 C80,65.6 76.4,62 72,62 Z M77.7,75.7 L83,81" />
+        <group android:translateY="5">
+            <path
+                android:fillColor="#000000"
+                android:fillType="evenOdd"
+                android:pathData="M30,37 L39,37 C45,37 48,40.5 48,45 C48,49.5 45,53 39,53 L35,53 L35,60 L30,60 Z M35,42 L35,48 L39,48 C41.5,48 43,47 43,45 C43,43 41.5,42 39,42 Z M50,37 L57,37 C65,37 68,41.5 68,48.5 C68,55.5 65,60 57,60 L50,60 Z M55,42 L55,55 L57,55 C61,55 63,53 63,48.5 C63,44 61,42 57,42 Z M70,37 L80,37 L80,42 L75,42 L75,46 L79,46 L79,51 L75,51 L75,60 L70,60 Z" />
+        </group>
     </group>
 </vector>
